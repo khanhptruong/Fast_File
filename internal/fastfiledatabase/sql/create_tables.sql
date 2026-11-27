@@ -1,0 +1,33 @@
+CREATE TABLE IF NOT EXISTS Paths (
+    id INTEGER PRIMARY KEY,
+    path TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS Extensions (
+    id INTEGER PRIMARY KEY,
+    extension TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS Files (
+    id INTEGER PRIMARY KEY,
+    path_id TEXT NOT NULL,
+    file TEXT NOT NULL,
+    extension_id TEXT NOT NULL,
+    orphaned INTEGER NOT NULL,
+    UNIQUE(path_id, file, extension_id),
+    FOREIGN KEY (path_id) REFERENCES Paths(id) ON UPDATE CASCADE,
+    FOREIGN KEY (extension_id) REFERENCES Extensions(id) ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Tags (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS File_Tags (
+    file_id INTEGER NOT NULL,
+    tag_id INTEGER NOT NULL,
+    PRIMARY KEY (file_id, tag_id),
+    FOREIGN KEY (file_id) REFERENCES Files(id) ON UPDATE CASCADE,
+    FOREIGN KEY (tag_id) REFERENCES Tags(id) ON UPDATE CASCADE
+);

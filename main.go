@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fastfile/internal/ffdb"
+	ffdb "fastfile/internal/fastfiledatabase"
 )
 
 func main() {

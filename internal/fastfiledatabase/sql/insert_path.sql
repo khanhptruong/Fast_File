@@ -1,0 +1,2 @@
+INSERT OR IGNORE INTO Paths (path)
+VALUES (?);
