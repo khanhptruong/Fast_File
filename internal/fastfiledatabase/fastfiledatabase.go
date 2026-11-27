@@ -87,6 +87,12 @@ func Sync() error {
 		if _, err = db.Exec(insertPathSql, file.Path); err != nil {
 			log.Println(err)
 		}
+		if _, err = db.Exec(insertExtensionSql, file.Extension); err != nil {
+			log.Println(err)
+		}
+		if _, err = db.Exec(insertFileSql, file.Path, file.File, file.Extension, file.Orphaned); err != nil {
+			log.Println(err)
+		}
 	}
 
 	return nil
