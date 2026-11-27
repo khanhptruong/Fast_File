@@ -82,6 +82,11 @@ func Sync() error {
 	}
 	defer db.Close()
 
+	//set all orphaned
+	if _, err = db.Exec(setallOrphanedSql); err != nil {
+		log.Println(err)
+	}
+
 	// insert into db
 	for _, file := range scannedFiles {
 		if _, err = db.Exec(insertPathSql, file.Path); err != nil {

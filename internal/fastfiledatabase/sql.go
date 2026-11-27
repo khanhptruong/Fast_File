@@ -15,3 +15,6 @@ var insertExtensionSql string
 
 //go:embed sql/insert_file.sql
 var insertFileSql string
+
+//go:embed sql/setall_orphaned.sql
+var setallOrphanedSql string
