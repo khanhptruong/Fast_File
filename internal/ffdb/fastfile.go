@@ -17,16 +17,28 @@ const (
 	DB_NAME           = "fastfile.db"
 	FF_DIR            = ".fastfile"
 	CREATE_TABLES_SQL = `
+CREATE TABLE IF NOT EXISTS Paths (
+    id INTEGER PRIMARY KEY,
+    path TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Extensions (
+    id INTEGER PRIMARY KEY,
+    extension TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS Files (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    path TEXT NOT NULL,
-    name TEXT NOT NULL,
-    extension TEXT NOT NULL,
-    orphaned INTEGER NOT NULL
+    id INTEGER PRIMARY KEY,
+    path_id TEXT NOT NULL,
+    file TEXT NOT NULL,
+    extension_id TEXT NOT NULL,
+    orphaned INTEGER NOT NULL,
+    FOREIGN KEY (path_id) REFERENCES Paths(id) ON UPDATE CASCADE,
+    FOREIGN KEY (extension_id) REFERENCES Extensions(id) ON UPDATE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS Tags (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     name TEXT NOT NULL
 );
 
@@ -34,7 +46,7 @@ CREATE TABLE IF NOT EXISTS File_Tags (
     file_id INTEGER NOT NULL,
     tag_id INTEGER NOT NULL,
     PRIMARY KEY (file_id, tag_id),
-    FOREIGN KEY (file_id) REFERENCES Files(id) ON UPDATE CASCADE
+    FOREIGN KEY (file_id) REFERENCES Files(id) ON UPDATE CASCADE,
     FOREIGN KEY (tag_id) REFERENCES Tags(id) ON UPDATE CASCADE
 );`
 )
@@ -43,7 +55,7 @@ var ErrInitAlreadyExists = errors.New("failed to init, file/dir already exists")
 
 type FileMeta struct {
 	Path      string
-	Name      string
+	File      string
 	Extension string
 	Orphaned  bool
 }
@@ -111,7 +123,7 @@ func getEntries(fm *[]FileMeta) fs.WalkDirFunc {
 		}
 		fMeta := FileMeta{
 			Path:      filepath.Dir(path),
-			Name:      strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+			File:      strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
 			Extension: filepath.Ext(path),
 			Orphaned:  false,
 		}
