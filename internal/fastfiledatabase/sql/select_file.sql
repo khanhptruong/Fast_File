@@ -9,4 +9,4 @@ JOIN
     Paths ON Files.path_id = Paths.id, 
     Extensions ON Files.extension_id = Extensions.id
 WHERE
-    Tags.tag = ?;
+    Tags.tag = ? AND Files.orphaned = FALSE;
