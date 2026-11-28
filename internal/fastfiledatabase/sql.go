@@ -22,11 +22,11 @@ var insertFileTagSql string
 //go:embed sql/insert_tag.sql
 var insertTagSql string
 
-//go:embed sql/select_file.sql
-var selectFileSql string
-
 //go:embed sql/select_tag.sql
 var selectTagSql string
+
+//go:embed sql/select_file.sql
+var selectFileSql string
 
 //go:embed sql/selectall_files.sql
 var selectAllFilesSql string

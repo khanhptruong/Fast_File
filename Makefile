@@ -2,11 +2,12 @@
 
 BUILDDIR = build
 PROG = $(BUILDDIR)/ff
+DEPS := $(shell find internal -type f \( -name "*.go" -o -name "*.sql" \))
 
-$(PROG): main.go
+all: $(PROG)
+
+$(PROG): main.go $(DEPS)
 	go build -o $@
 
-rebuild: clean $(PROG)
-
 clean:
-	$(RM) .fastfile/fastfile.db $(PROG)
+	$(RM) $(PROG)

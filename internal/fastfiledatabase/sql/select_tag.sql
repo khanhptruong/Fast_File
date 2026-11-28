@@ -1,7 +1,4 @@
 SELECT 
-    Paths.path, 
-    Files.file, 
-    Extensions.extension, 
     Tags.tag
 FROM File_Tags
 JOIN
@@ -10,4 +7,6 @@ JOIN
     Paths ON Files.path_id = Paths.id, 
     Extensions ON Files.extension_id = Extensions.id
 WHERE
-    Tags.tag = ?;
+    Paths.path = ? AND
+    Files.file = ? AND
+    Extensions.extension = ?;
