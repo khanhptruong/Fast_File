@@ -23,6 +23,11 @@ var ignoreDirs = map[string]struct{}{
 	".git": {},
 }
 
+type FileTags struct {
+	FileMeta
+	Tag string
+}
+
 type FileMeta struct {
 	Path      string
 	File      string
@@ -35,6 +40,10 @@ func (fm *FileMeta) parse(path string) {
 	fm.File = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	fm.Extension = filepath.Ext(path)
 	fm.Orphaned = false
+}
+
+func (fm FileMeta) path() string {
+	return filepath.Join(fm.Path, fm.File+fm.Extension)
 }
 
 func Init() error {
@@ -120,12 +129,6 @@ func getEntries(fm *[]FileMeta) fs.WalkDirFunc {
 			}
 			return nil
 		}
-		// fMeta := FileMeta{
-		// 	Path:      filepath.Dir(path),
-		// 	File:      strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
-		// 	Extension: filepath.Ext(path),
-		// 	Orphaned:  false,
-		// }
 		var fMeta FileMeta
 		fMeta.parse(path)
 		*fm = append(*fm, fMeta)
@@ -154,4 +157,72 @@ func Tag(path, tag string) error {
 	}
 
 	return nil
+}
+
+func ListByFile(path string) ([]FileTags, error) {
+	// open db
+	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
+	if err != nil {
+		return nil, fmt.Errorf("error opening db: %w", err)
+	}
+	defer db.Close()
+
+	var fm FileMeta
+	fm.parse(path)
+	rows, err := db.Query(selectFileSql, fm.Path, fm.File, fm.Extension)
+	if err != nil {
+		return nil, fmt.Errorf("error querying file: %w", err)
+	}
+	defer rows.Close()
+
+	var files []FileTags
+	for rows.Next() {
+		var f FileTags
+		if err := rows.Scan(&f.Path, &f.File, &f.Extension, &f.Tag); err != nil {
+			return nil, fmt.Errorf("error querying file: %w", err)
+		}
+		files = append(files, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("errory querying files: %w", err)
+	}
+
+	for _, f := range files {
+		fmt.Println(f.Tag)
+	}
+
+	return files, nil
+}
+
+func ListByTag(tag string) ([]FileTags, error) {
+	// open db
+	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
+	if err != nil {
+		return nil, fmt.Errorf("error opening db: %w", err)
+	}
+	defer db.Close()
+
+	rows, err := db.Query(selectTagSql, tag)
+	if err != nil {
+		return nil, fmt.Errorf("error querying tag: %w", err)
+	}
+	defer rows.Close()
+
+	var files []FileTags
+	for rows.Next() {
+		var f FileTags
+		if err := rows.Scan(&f.Path, &f.File, &f.Extension, &f.Tag); err != nil {
+			return nil, fmt.Errorf("error querying tag: %w", err)
+		}
+		files = append(files, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("errory querying tag: %w", err)
+	}
+
+	for _, f := range files {
+		fmt.Println(f.FileMeta.path())
+	}
+
+	return files, nil
 }

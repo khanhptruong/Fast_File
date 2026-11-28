@@ -22,16 +22,24 @@ func main() {
 		tag  *flag.FlagSet
 		list *flag.FlagSet
 	}{}
+	flags := struct {
+		tag struct {
+			file string
+			tag  string
+		}
+		list struct {
+			file string
+			tag  string
+		}
+	}{}
 	cmds.init = flag.NewFlagSet(CMD_STR_INIT, flag.ExitOnError)
 	cmds.sync = flag.NewFlagSet(CMD_STR_SYNC, flag.ExitOnError)
 	cmds.tag = flag.NewFlagSet(CMD_STR_TAG, flag.ExitOnError)
-	tagFlags := struct {
-		file string
-		tag  string
-	}{}
-	cmds.tag.StringVar(&tagFlags.file, "f", "NULL", "target file")
-	cmds.tag.StringVar(&tagFlags.tag, "t", "NULL", "tag to attach to file")
+	cmds.tag.StringVar(&flags.tag.file, "f", "NULL", "target file")
+	cmds.tag.StringVar(&flags.tag.tag, "t", "NULL", "tag to attach to file")
 	cmds.list = flag.NewFlagSet(CMD_STR_LIST, flag.ExitOnError)
+	cmds.list.StringVar(&flags.list.file, "f", "NULL", "list tags of file")
+	cmds.list.StringVar(&flags.list.tag, "t", "NULL", "list files with tag")
 
 	if len(os.Args) < 2 {
 		log.Println("expected a subcommand")
@@ -55,22 +63,35 @@ func main() {
 		fmt.Println("DONE")
 	case CMD_STR_TAG:
 		cmds.tag.Parse(os.Args[2:])
-		if tagFlags.file == "NULL" {
+		if flags.tag.file == "NULL" {
 			log.Println("error miising file parameter")
 			break
 		}
-		if tagFlags.tag == "NULL" {
+		if flags.tag.tag == "NULL" {
 			log.Println("error miising tag parameter")
 			break
 		}
-		fmt.Printf("tagging %s with %s...", tagFlags.file, tagFlags.tag)
-		if err := ffdb.Tag(tagFlags.file, tagFlags.tag); err != nil {
+		fmt.Printf("tagging %s with %s...", flags.tag.file, flags.tag.tag)
+		if err := ffdb.Tag(flags.tag.file, flags.tag.tag); err != nil {
 			log.Println("error tagging:", err)
 			break
 		}
 		fmt.Println("DONE")
 	case CMD_STR_LIST:
-		fmt.Println("TODO")
+		cmds.list.Parse(os.Args[2:])
+		if flags.list.file != "NULL" {
+			if _, err := ffdb.ListByFile(flags.list.file); err != nil {
+				log.Println("error listing", err)
+				return
+			}
+		} else if flags.list.tag != "NULL" {
+			if _, err := ffdb.ListByTag(flags.list.tag); err != nil {
+				log.Println("error listing", err)
+				return
+			}
+		} else {
+			log.Println("error miising parameter, expected file or tag")
+		}
 	default:
 		log.Println("invalid subcommand")
 	}
