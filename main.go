@@ -46,22 +46,32 @@ func main() {
 		return
 	}
 
+	var myDb ffdb.FastFileDb
+
 	switch os.Args[1] {
 	case CMD_STR_INIT:
 		fmt.Printf("initializing...")
-		if err := ffdb.Init(); err != nil {
+		if err := myDb.Init(); err != nil {
 			log.Println("error initializing:", err)
 			break
 		}
 		fmt.Println("DONE")
 	case CMD_STR_SYNC:
+		if err := myDb.Open(); err != nil {
+			log.Println("error opening db", err)
+		}
+		defer myDb.Close()
 		fmt.Printf("syncing...")
-		if err := ffdb.Sync(); err != nil {
+		if err := myDb.Sync(); err != nil {
 			log.Println("error syncing:", err)
 			break
 		}
 		fmt.Println("DONE")
 	case CMD_STR_TAG:
+		if err := myDb.Open(); err != nil {
+			log.Println("error opening db", err)
+		}
+		defer myDb.Close()
 		cmds.tag.Parse(os.Args[2:])
 		if flags.tag.file == "NULL" {
 			log.Println("error miising file parameter")
@@ -72,20 +82,24 @@ func main() {
 			break
 		}
 		fmt.Printf("tagging %s with %s...", flags.tag.file, flags.tag.tag)
-		if err := ffdb.Tag(flags.tag.file, flags.tag.tag); err != nil {
+		if err := myDb.Tag(flags.tag.file, flags.tag.tag); err != nil {
 			log.Println("error tagging:", err)
 			break
 		}
 		fmt.Println("DONE")
 	case CMD_STR_LIST:
+		if err := myDb.Open(); err != nil {
+			log.Println("error opening db", err)
+		}
+		defer myDb.Close()
 		cmds.list.Parse(os.Args[2:])
 		if flags.list.file != "NULL" {
-			if _, err := ffdb.ListByFile(flags.list.file); err != nil {
+			if _, err := myDb.ListByFile(flags.list.file); err != nil {
 				log.Println("error listing", err)
 				return
 			}
 		} else if flags.list.tag != "NULL" {
-			if _, err := ffdb.ListByTag(flags.list.tag); err != nil {
+			if _, err := myDb.ListByTag(flags.list.tag); err != nil {
 				log.Println("error listing", err)
 				return
 			}

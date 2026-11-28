@@ -46,7 +46,32 @@ func (fm FileMeta) path() string {
 	return filepath.Join(fm.Path, fm.File+fm.Extension)
 }
 
-func Init() error {
+type FastFileDb struct {
+	db *sql.DB
+}
+
+func (ffdb *FastFileDb) Open() error {
+	// it db doesn't exists, exit with err
+	if _, err := os.Stat(filepath.Join(FF_DIR, DB_NAME)); errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("error %s doesn't exist. need to init first", filepath.Join(FF_DIR, DB_NAME))
+	}
+
+	// open db
+	var err error
+	ffdb.db, err = sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
+	if err != nil {
+		return fmt.Errorf("error opening db: %w", err)
+	}
+
+	return nil
+}
+
+func (ffdb FastFileDb) Close() error {
+	err := ffdb.db.Close()
+	return err
+}
+
+func (ffdb FastFileDb) Init() error {
 	// create data dir if it doesn't exist
 	if _, err := os.Stat(FF_DIR); errors.Is(err, os.ErrNotExist) {
 		log.Println("creating", FF_DIR)
@@ -78,39 +103,27 @@ func Init() error {
 	return nil
 }
 
-func Sync() error {
-	// it db doesn't exists, exit with err
-	if _, err := os.Stat(filepath.Join(FF_DIR, DB_NAME)); errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("error %s doesn't exist. need to init first", filepath.Join(FF_DIR, DB_NAME))
-	}
-
+func (ffdb FastFileDb) Sync() error {
 	// scan files
 	var scannedFiles []FileMeta
 	if err := filepath.WalkDir(".", getEntries(&scannedFiles)); err != nil {
 		return fmt.Errorf("error scanning files: %w", err)
 	}
 
-	// open db
-	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
-	if err != nil {
-		return fmt.Errorf("error opening db: %w", err)
-	}
-	defer db.Close()
-
 	//set all orphaned
-	if _, err = db.Exec(setallOrphanedSql); err != nil {
+	if _, err := ffdb.db.Exec(setallOrphanedSql); err != nil {
 		return fmt.Errorf("error setting orphaned: %w", err)
 	}
 
 	// insert into db
 	for _, file := range scannedFiles {
-		if _, err = db.Exec(insertPathSql, file.Path); err != nil {
+		if _, err := ffdb.db.Exec(insertPathSql, file.Path); err != nil {
 			log.Println(err)
 		}
-		if _, err = db.Exec(insertExtensionSql, file.Extension); err != nil {
+		if _, err := ffdb.db.Exec(insertExtensionSql, file.Extension); err != nil {
 			log.Println(err)
 		}
-		if _, err = db.Exec(insertFileSql, file.Path, file.File, file.Extension, file.Orphaned); err != nil {
+		if _, err := ffdb.db.Exec(insertFileSql, file.Path, file.File, file.Extension, file.Orphaned); err != nil {
 			log.Println(err)
 		}
 	}
@@ -136,40 +149,26 @@ func getEntries(fm *[]FileMeta) fs.WalkDirFunc {
 	}
 }
 
-func Tag(path, tag string) error {
-	// open db
-	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
-	if err != nil {
-		return fmt.Errorf("error opening db: %w", err)
-	}
-	defer db.Close()
-
+func (ffdb FastFileDb) Tag(path, tag string) error {
 	//insert tag
-	if _, err = db.Exec(insertTagSql, tag); err != nil {
+	if _, err := ffdb.db.Exec(insertTagSql, tag); err != nil {
 		return fmt.Errorf("error inserting tag: %w", err)
 	}
 
 	//tag file
 	var fm FileMeta
 	fm.parse(path)
-	if _, err = db.Exec(insertFileTagSql, fm.Path, fm.File, fm.Extension, tag); err != nil {
+	if _, err := ffdb.db.Exec(insertFileTagSql, fm.Path, fm.File, fm.Extension, tag); err != nil {
 		return fmt.Errorf("error inserting tag: %w", err)
 	}
 
 	return nil
 }
 
-func ListByFile(path string) ([]FileTags, error) {
-	// open db
-	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
-	if err != nil {
-		return nil, fmt.Errorf("error opening db: %w", err)
-	}
-	defer db.Close()
-
+func (ffdb FastFileDb) ListByFile(path string) ([]FileTags, error) {
 	var fm FileMeta
 	fm.parse(path)
-	rows, err := db.Query(selectFileSql, fm.Path, fm.File, fm.Extension)
+	rows, err := ffdb.db.Query(selectFileSql, fm.Path, fm.File, fm.Extension)
 	if err != nil {
 		return nil, fmt.Errorf("error querying file: %w", err)
 	}
@@ -194,15 +193,8 @@ func ListByFile(path string) ([]FileTags, error) {
 	return files, nil
 }
 
-func ListByTag(tag string) ([]FileTags, error) {
-	// open db
-	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
-	if err != nil {
-		return nil, fmt.Errorf("error opening db: %w", err)
-	}
-	defer db.Close()
-
-	rows, err := db.Query(selectTagSql, tag)
+func (ffdb FastFileDb) ListByTag(tag string) ([]FileTags, error) {
+	rows, err := ffdb.db.Query(selectTagSql, tag)
 	if err != nil {
 		return nil, fmt.Errorf("error querying tag: %w", err)
 	}
