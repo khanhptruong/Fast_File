@@ -42,7 +42,7 @@ func (fm *FileMeta) parse(path string) {
 	fm.Orphaned = false
 }
 
-func (fm FileMeta) path() string {
+func (fm FileMeta) cat() string {
 	return filepath.Join(fm.Path, fm.File+fm.Extension)
 }
 
@@ -165,7 +165,7 @@ func (ffdb FastFileDb) Tag(path, tag string) error {
 	return nil
 }
 
-func (ffdb FastFileDb) ListByFile(path string) ([]FileTags, error) {
+func (ffdb FastFileDb) ListTags(path string) ([]FileTags, error) {
 	var fm FileMeta
 	fm.parse(path)
 	rows, err := ffdb.db.Query(selectFileSql, fm.Path, fm.File, fm.Extension)
@@ -193,7 +193,7 @@ func (ffdb FastFileDb) ListByFile(path string) ([]FileTags, error) {
 	return files, nil
 }
 
-func (ffdb FastFileDb) ListByTag(tag string) ([]FileTags, error) {
+func (ffdb FastFileDb) ListFiles(tag string) ([]FileTags, error) {
 	rows, err := ffdb.db.Query(selectTagSql, tag)
 	if err != nil {
 		return nil, fmt.Errorf("error querying tag: %w", err)
@@ -213,8 +213,60 @@ func (ffdb FastFileDb) ListByTag(tag string) ([]FileTags, error) {
 	}
 
 	for _, f := range files {
-		fmt.Println(f.FileMeta.path())
+		fmt.Println(f.FileMeta.cat())
 	}
 
 	return files, nil
+}
+
+func (ffdb FastFileDb) ListAllFiles() ([]FileMeta, error) {
+	rows, err := ffdb.db.Query(selectAllFilesSql)
+	if err != nil {
+		return nil, fmt.Errorf("error querying file: %w", err)
+	}
+	defer rows.Close()
+
+	var files []FileMeta
+	for rows.Next() {
+		var f FileMeta
+		if err := rows.Scan(&f.Path, &f.File, &f.Extension); err != nil {
+			return nil, fmt.Errorf("error querying file: %w", err)
+		}
+		files = append(files, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("errory querying files: %w", err)
+	}
+
+	for _, f := range files {
+		fmt.Println(f.cat())
+	}
+
+	return files, nil
+}
+
+func (ffdb FastFileDb) ListAllTags() ([]string, error) {
+	rows, err := ffdb.db.Query(selectAllTagsSql)
+	if err != nil {
+		return nil, fmt.Errorf("error querying file: %w", err)
+	}
+	defer rows.Close()
+
+	var tags []string
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			return nil, fmt.Errorf("error querying file: %w", err)
+		}
+		tags = append(tags, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("errory querying files: %w", err)
+	}
+
+	for _, t := range tags {
+		fmt.Println(t)
+	}
+
+	return tags, nil
 }

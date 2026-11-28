@@ -28,5 +28,11 @@ var selectFileSql string
 //go:embed sql/select_tag.sql
 var selectTagSql string
 
+//go:embed sql/selectall_files.sql
+var selectAllFilesSql string
+
+//go:embed sql/selectall_tags.sql
+var selectAllTagsSql string
+
 //go:embed sql/setall_orphaned.sql
 var setallOrphanedSql string

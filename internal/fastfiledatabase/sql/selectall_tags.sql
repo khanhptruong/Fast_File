@@ -1,0 +1,4 @@
+SELECT 
+    tag
+FROM 
+    Tags;

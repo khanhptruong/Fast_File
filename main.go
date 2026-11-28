@@ -9,18 +9,20 @@ import (
 )
 
 const (
-	CMD_STR_INIT = "init"
-	CMD_STR_SYNC = "sync"
-	CMD_STR_TAG  = "tag"
-	CMD_STR_LIST = "ls"
+	CMD_STR_INIT    = "init"
+	CMD_STR_SYNC    = "sync"
+	CMD_STR_TAG     = "tag"
+	CMD_STR_LIST    = "ls"
+	CMD_STR_LISTALL = "la"
 )
 
 func main() {
 	cmds := struct {
-		init *flag.FlagSet
-		sync *flag.FlagSet
-		tag  *flag.FlagSet
-		list *flag.FlagSet
+		init    *flag.FlagSet
+		sync    *flag.FlagSet
+		tag     *flag.FlagSet
+		list    *flag.FlagSet
+		listall *flag.FlagSet
 	}{}
 	flags := struct {
 		tag struct {
@@ -31,6 +33,10 @@ func main() {
 			file string
 			tag  string
 		}
+		listall struct {
+			file bool
+			tag  bool
+		}
 	}{}
 	cmds.init = flag.NewFlagSet(CMD_STR_INIT, flag.ExitOnError)
 	cmds.sync = flag.NewFlagSet(CMD_STR_SYNC, flag.ExitOnError)
@@ -40,6 +46,9 @@ func main() {
 	cmds.list = flag.NewFlagSet(CMD_STR_LIST, flag.ExitOnError)
 	cmds.list.StringVar(&flags.list.file, "f", "NULL", "list tags of file")
 	cmds.list.StringVar(&flags.list.tag, "t", "NULL", "list files with tag")
+	cmds.listall = flag.NewFlagSet(CMD_STR_LISTALL, flag.ExitOnError)
+	cmds.listall.BoolVar(&flags.listall.file, "f", false, "list all files")
+	cmds.listall.BoolVar(&flags.listall.tag, "t", false, "list all tags")
 
 	if len(os.Args) < 2 {
 		log.Println("expected a subcommand")
@@ -94,12 +103,31 @@ func main() {
 		defer myDb.Close()
 		cmds.list.Parse(os.Args[2:])
 		if flags.list.file != "NULL" {
-			if _, err := myDb.ListByFile(flags.list.file); err != nil {
+			if _, err := myDb.ListTags(flags.list.file); err != nil {
 				log.Println("error listing", err)
 				return
 			}
 		} else if flags.list.tag != "NULL" {
-			if _, err := myDb.ListByTag(flags.list.tag); err != nil {
+			if _, err := myDb.ListFiles(flags.list.tag); err != nil {
+				log.Println("error listing", err)
+				return
+			}
+		} else {
+			log.Println("error miising parameter, expected file or tag")
+		}
+	case CMD_STR_LISTALL:
+		if err := myDb.Open(); err != nil {
+			log.Println("error opening db", err)
+		}
+		defer myDb.Close()
+		cmds.listall.Parse(os.Args[2:])
+		if flags.listall.file != false {
+			if _, err := myDb.ListAllFiles(); err != nil {
+				log.Println("error listing", err)
+				return
+			}
+		} else if flags.listall.tag != false {
+			if _, err := myDb.ListAllTags(); err != nil {
 				log.Println("error listing", err)
 				return
 			}
