@@ -3,6 +3,7 @@ package fastfiledatabase
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -22,8 +23,6 @@ var ignoreDirs = map[string]struct{}{
 	".git": {},
 }
 
-var ErrInitAlreadyExists = errors.New("failed to init, file/dir already exists")
-
 type FileMeta struct {
 	Path      string
 	File      string
@@ -36,28 +35,25 @@ func Init() error {
 	if _, err := os.Stat(FF_DIR); errors.Is(err, os.ErrNotExist) {
 		log.Println("creating", FF_DIR)
 		if err := os.Mkdir(FF_DIR, 0755); err != nil {
-			log.Println(err)
-			return err
+			return fmt.Errorf("error creating %s: %w", FF_DIR, err)
 		}
 	}
 
 	// it db already exists, exit with err
 	if _, err := os.Stat(filepath.Join(FF_DIR, DB_NAME)); !errors.Is(err, os.ErrNotExist) {
-		log.Println(filepath.Join(FF_DIR, DB_NAME), "already exists")
-		return ErrInitAlreadyExists
+		return fmt.Errorf("error %s already exists", filepath.Join(FF_DIR, DB_NAME))
 	}
 
 	// create db
 	log.Println("creating db")
 	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
 	if err != nil {
-		log.Panicln(err)
+		return fmt.Errorf("error creating db: %w", err)
 	}
 	defer db.Close()
 
 	if _, err := db.Exec(createTablesSql); err != nil {
-		log.Println("error creating tables")
-		return err
+		return fmt.Errorf("error creating tables: %w", err)
 	}
 
 	// if err := db.Ping(); err != nil {
@@ -71,20 +67,19 @@ func Sync() error {
 	// scan files
 	var scannedFiles []FileMeta
 	if err := filepath.WalkDir(".", getEntries(&scannedFiles)); err != nil {
-		log.Println("error walking dir")
-		return err
+		return fmt.Errorf("error scanning files: %w", err)
 	}
 
 	// open db
 	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
 	if err != nil {
-		log.Panicln(err)
+		return fmt.Errorf("error opening db: %w", err)
 	}
 	defer db.Close()
 
 	//set all orphaned
 	if _, err = db.Exec(setallOrphanedSql); err != nil {
-		log.Println(err)
+		return fmt.Errorf("error setting orphaned: %w", err)
 	}
 
 	// insert into db
