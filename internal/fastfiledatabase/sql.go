@@ -7,6 +7,9 @@ import (
 //go:embed sql/create_tables.sql
 var createTablesSql string
 
+//go:embed sql/delete_orphaned.sql
+var deleteOrphanedSql string
+
 //go:embed sql/insert_extension.sql
 var insertExtensionSql string
 
@@ -27,6 +30,9 @@ var selectTagSql string
 
 //go:embed sql/select_file.sql
 var selectFileSql string
+
+//go:embed sql/select_orphaned.sql
+var selectOrphanedSql string
 
 //go:embed sql/selectall_files.sql
 var selectAllFilesSql string

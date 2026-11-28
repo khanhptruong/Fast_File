@@ -7,7 +7,7 @@ DEPS := $(shell find internal -type f \( -name "*.go" -o -name "*.sql" \))
 all: $(PROG)
 
 $(PROG): main.go $(DEPS)
-	go build -o $@
+	CGO_ENABLED=0 go build -o $@
 
 clean:
 	$(RM) $(PROG)

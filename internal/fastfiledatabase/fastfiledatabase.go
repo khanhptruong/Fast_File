@@ -270,3 +270,38 @@ func (ffdb FastFileDb) ListAllTags() ([]string, error) {
 
 	return tags, nil
 }
+
+func (ffdb FastFileDb) ListOrphaned() ([]FileMeta, error) {
+	rows, err := ffdb.db.Query(selectOrphanedSql)
+	if err != nil {
+		return nil, fmt.Errorf("error querying file: %w", err)
+	}
+	defer rows.Close()
+
+	var files []FileMeta
+	for rows.Next() {
+		var f FileMeta
+		if err := rows.Scan(&f.Path, &f.File, &f.Extension); err != nil {
+			return nil, fmt.Errorf("error querying file: %w", err)
+		}
+		files = append(files, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("errory querying files: %w", err)
+	}
+
+	for _, f := range files {
+		fmt.Println(f.cat())
+	}
+
+	return files, nil
+}
+
+func (ffdb FastFileDb) DeleteOrphaned() error {
+	//delete
+	if _, err := ffdb.db.Exec(deleteOrphanedSql); err != nil {
+		return fmt.Errorf("error deleting orphaned tag: %w", err)
+	}
+
+	return nil
+}
