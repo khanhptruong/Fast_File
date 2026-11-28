@@ -1,0 +1,2 @@
+INSERT OR IGNORE INTO Tags (tag)
+VALUES (?);

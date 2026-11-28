@@ -30,6 +30,13 @@ type FileMeta struct {
 	Orphaned  bool
 }
 
+func (fm *FileMeta) parse(path string) {
+	fm.Path = filepath.Dir(path)
+	fm.File = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	fm.Extension = filepath.Ext(path)
+	fm.Orphaned = false
+}
+
 func Init() error {
 	// create data dir if it doesn't exist
 	if _, err := os.Stat(FF_DIR); errors.Is(err, os.ErrNotExist) {
@@ -45,7 +52,6 @@ func Init() error {
 	}
 
 	// create db
-	log.Println("creating db")
 	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
 	if err != nil {
 		return fmt.Errorf("error creating db: %w", err)
@@ -64,6 +70,11 @@ func Init() error {
 }
 
 func Sync() error {
+	// it db doesn't exists, exit with err
+	if _, err := os.Stat(filepath.Join(FF_DIR, DB_NAME)); errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("error %s doesn't exist. need to init first", filepath.Join(FF_DIR, DB_NAME))
+	}
+
 	// scan files
 	var scannedFiles []FileMeta
 	if err := filepath.WalkDir(".", getEntries(&scannedFiles)); err != nil {
@@ -109,13 +120,38 @@ func getEntries(fm *[]FileMeta) fs.WalkDirFunc {
 			}
 			return nil
 		}
-		fMeta := FileMeta{
-			Path:      filepath.Dir(path),
-			File:      strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
-			Extension: filepath.Ext(path),
-			Orphaned:  false,
-		}
+		// fMeta := FileMeta{
+		// 	Path:      filepath.Dir(path),
+		// 	File:      strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+		// 	Extension: filepath.Ext(path),
+		// 	Orphaned:  false,
+		// }
+		var fMeta FileMeta
+		fMeta.parse(path)
 		*fm = append(*fm, fMeta)
 		return nil
 	}
+}
+
+func Tag(path, tag string) error {
+	// open db
+	db, err := sql.Open("sqlite", filepath.Join(FF_DIR, DB_NAME))
+	if err != nil {
+		return fmt.Errorf("error opening db: %w", err)
+	}
+	defer db.Close()
+
+	//insert tag
+	if _, err = db.Exec(insertTagSql, tag); err != nil {
+		return fmt.Errorf("error inserting tag: %w", err)
+	}
+
+	//tag file
+	var fm FileMeta
+	fm.parse(path)
+	if _, err = db.Exec(insertFileTagSql, fm.Path, fm.File, fm.Extension, tag); err != nil {
+		return fmt.Errorf("error inserting tag: %w", err)
+	}
+
+	return nil
 }

@@ -18,3 +18,9 @@ var insertFileSql string
 
 //go:embed sql/setall_orphaned.sql
 var setallOrphanedSql string
+
+//go:embed sql/insert_file_tag.sql
+var insertFileTagSql string
+
+//go:embed sql/insert_tag.sql
+var insertTagSql string
