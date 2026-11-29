@@ -1,4 +1,4 @@
-.phony: clean
+.phony: all clean
 
 BUILDDIR = build
 PROG = $(BUILDDIR)/ff

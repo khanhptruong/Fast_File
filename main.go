@@ -32,13 +32,13 @@ func main() {
 			tag  string
 		}
 		list struct {
-			file string
-			tag  string
+			file     string
+			tag      string
+			orphaned bool
 		}
 		listall struct {
-			file     bool
-			tag      bool
-			orphaned bool
+			file bool
+			tag  bool
 		}
 	}{}
 	cmds.init = flag.NewFlagSet(CMD_STR_INIT, flag.ExitOnError)
@@ -50,10 +50,10 @@ func main() {
 	cmds.list = flag.NewFlagSet(CMD_STR_LIST, flag.ExitOnError)
 	cmds.list.StringVar(&flags.list.file, "f", "NULL", "list tags of file")
 	cmds.list.StringVar(&flags.list.tag, "t", "NULL", "list files with tag")
+	cmds.list.BoolVar(&flags.list.orphaned, "o", false, "list all orphans")
 	cmds.listall = flag.NewFlagSet(CMD_STR_LISTALL, flag.ExitOnError)
 	cmds.listall.BoolVar(&flags.listall.file, "f", false, "list all files")
 	cmds.listall.BoolVar(&flags.listall.tag, "t", false, "list all tags")
-	cmds.listall.BoolVar(&flags.listall.orphaned, "o", false, "list all orphans")
 
 	if len(os.Args) < 2 {
 		log.Println("expected a subcommand")
@@ -120,6 +120,11 @@ func main() {
 				log.Println("error listing", err)
 				break
 			}
+		} else if flags.list.orphaned != false {
+			if _, err := myDb.ListOrphaned(); err != nil {
+				log.Println("error listing", err)
+				break
+			}
 		} else {
 			log.Println("error miising parameter, expected file or tag")
 		}
@@ -132,11 +137,6 @@ func main() {
 			}
 		} else if flags.listall.tag != false {
 			if _, err := myDb.ListAllTags(); err != nil {
-				log.Println("error listing", err)
-				break
-			}
-		} else if flags.listall.orphaned != false {
-			if _, err := myDb.ListOrphaned(); err != nil {
 				log.Println("error listing", err)
 				break
 			}
