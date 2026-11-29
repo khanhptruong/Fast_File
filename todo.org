@@ -1,0 +1,23 @@
+#+TODO: TODO CANCEL DONE
+
+* TODO PurgeTags()
+* TODO json config of excluded files
+* TODO move file name
+* TODO delete tag
+no delete file, want to maintain with sync
+* TODO multiple tags in one line
+* readme
+* man page
+* DONE Sync() function
+insert into db
+* DONE Tag() function
+add tags to files
+* DONE ListTags() function
+list tags associated with a file 
+* DONE ListOrphans()
+* DONE PurgeOrphans() function
+purge orphans
+* DONE ListAllTags()
+* DONE ListAllFiles()
+* CANCEL Read() function
+read from db
